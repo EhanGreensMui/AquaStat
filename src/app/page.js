@@ -1,130 +1,264 @@
 // ============================================================================
-// MAIN PAGE COMPONENT
+// MAIN PAGE COMPONENT - SafeSwim-Inspired Layout
 // File: src/app/page.js
+// 
+// This is the main entry point for the application. It implements a two-panel
+// layout similar to SafeSwim Auckland:
+// - Left panel: Beach details, water quality status, and weather forecast
+// - Right panel: Full-width interactive map
+//
+// The design philosophy is "map-first" - the map dominates the screen while
+// the detail panel slides in when a beach is selected.
 // ============================================================================
 
 'use client'
 
-import { useState, useEffect } from 'react'
-import dynamic from 'next/dynamic'
-import SearchBar from './components/SearchBar'
-import FilterPanel from './components/FilterPanel'
-import BeachList from './components/BeachList'
+// ----------------------------------------------------------------------------
+// IMPORTS
+// ----------------------------------------------------------------------------
 
+// useState: Manages component state (selected beach, filters, etc.)
+// useEffect: Handles side effects like data fetching and filtering
+import { useState, useEffect } from 'react'
+
+// dynamic: Next.js function for dynamic imports with SSR disabled
+// We use this for Leaflet because it requires the window object
+// which doesn't exist during server-side rendering
+import dynamic from 'next/dynamic'
+
+// Child components for the UI
+import SearchBar from './components/SearchBar'
+import BeachDetailPanel from './components/BeachDetailPanel'
+import BeachListPanel from './components/BeachListPanel'
+
+// ----------------------------------------------------------------------------
+// DYNAMIC MAP IMPORT
+// ----------------------------------------------------------------------------
+
+// The Map component uses Leaflet which requires browser APIs (window, document)
+// Setting ssr: false tells Next.js to only render this component on the client
+// The loading prop shows a placeholder while the map loads
 const Map = dynamic(() => import('./components/Map'), {
-  ssr: false,
+  ssr: false, // Disable server-side rendering for this component
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-xl">
+    // This JSX renders while the Map component is being loaded
+    <div className="w-full h-full flex items-center justify-center bg-slate-100">
       <div className="text-center">
+        {/* Animated spinner defined in globals.css */}
         <div className="spinner mx-auto mb-4"></div>
-        <p className="text-gray-600">Loading map...</p>
+        <p className="text-slate-600 font-medium">Loading map...</p>
       </div>
     </div>
   ),
 })
 
+// ============================================================================
+// MAIN COMPONENT
+// ============================================================================
+
 export default function Home() {
-  const [beaches, setBeaches] = useState([])
-  const [filteredBeaches, setFilteredBeaches] = useState([])
-  const [selectedBeach, setSelectedBeach] = useState(null)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [filters, setFilters] = useState({ status: [], region: [] })
-  const [showMobileList, setShowMobileList] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState(null)
+  // --------------------------------------------------------------------------
+  // STATE MANAGEMENT
+  // --------------------------------------------------------------------------
   
+  // beaches: The complete list of all beaches from the API
+  // This never changes after initial load (except on refresh)
+  const [beaches, setBeaches] = useState([])
+  
+  // filteredBeaches: A subset of beaches based on search and filter criteria
+  // This is what gets displayed on the map and in lists
+  const [filteredBeaches, setFilteredBeaches] = useState([])
+  
+  // selectedBeach: The currently selected beach object (or null if none)
+  // When set, the detail panel shows information about this beach
+  const [selectedBeach, setSelectedBeach] = useState(null)
+  
+  // searchQuery: The current text in the search input
+  // Used to filter beaches by name, code, or region
+  const [searchQuery, setSearchQuery] = useState('')
+  
+  // filters: Object containing active filter selections
+  // status: array of status values like ['healthy', 'caution']
+  // region: array of region values like ['False Bay', 'Atlantic']
+  const [filters, setFilters] = useState({ status: [], region: [] })
+  
+  // showBeachList: Controls visibility of the beach list panel
+  // Set to true by default so users can see the list on first load
+  const [showBeachList, setShowBeachList] = useState(true)
+  
+  // isLoading: True while fetching data from the API
+  // Used to show loading spinner
+  const [isLoading, setIsLoading] = useState(true)
+  
+  // error: Contains error message if data fetch fails
+  // Used to show error state to user
+  const [error, setError] = useState(null)
+
+  // --------------------------------------------------------------------------
+  // DATA FETCHING
+  // --------------------------------------------------------------------------
+  
+  // useEffect with empty dependency array [] runs once when component mounts
+  // This is where we fetch the initial beach data from our API
   useEffect(() => {
     async function loadBeaches() {
       try {
+        // Log to browser console for debugging
         console.log('Loading beaches from MongoDB...')
+        
+        // Set loading state to show spinner
         setIsLoading(true)
         
+        // fetch() makes an HTTP GET request to our API endpoint
+        // This endpoint is defined in src/app/api/beaches/route.js
         const response = await fetch('/api/beaches')
         
+        // Check if the response was successful (status 200-299)
+        // If not, throw an error to be caught below
         if (!response.ok) {
           throw new Error(`Failed to load data: ${response.status}`)
         }
         
+        // Parse the JSON response body into a JavaScript object
         const data = await response.json()
         
         console.log(`Loaded ${data.length} beaches`)
         
+        // Update state with the fetched data
+        // Both beaches (full list) and filteredBeaches (display list) start the same
         setBeaches(data)
         setFilteredBeaches(data)
         
       } catch (err) {
+        // If anything fails, log the error and show it to the user
         console.error('Error loading beaches:', err)
         setError('Could not load beach data. Please refresh the page.')
       } finally {
+        // finally block runs whether try succeeded or failed
+        // Always turn off loading state when done
         setIsLoading(false)
       }
     }
     
+    // Call the async function we defined above
     loadBeaches()
-  }, [])
+  }, []) // Empty array means this effect runs only once on mount
+
+  // --------------------------------------------------------------------------
+  // FILTERING LOGIC
+  // --------------------------------------------------------------------------
   
+  // This useEffect runs whenever searchQuery, filters, or beaches changes
+  // It applies all active filters to create the filteredBeaches list
   useEffect(() => {
+    // Start with all beaches
     let result = beaches
     
+    // SEARCH FILTER
+    // If there's text in the search box, filter beaches that match
     if (searchQuery) {
       result = result.filter(beach =>
+        // Check if the beach name contains the search query (case-insensitive)
         beach.site.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        // Also check the beach code (like "CS35")
         beach.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        // Also check the region name
         beach.region.toLowerCase().includes(searchQuery.toLowerCase())
       )
     }
     
+    // STATUS FILTER
+    // If any status checkboxes are selected, only show those statuses
     if (filters.status.length > 0) {
       result = result.filter(beach => filters.status.includes(beach.status))
     }
     
+    // REGION FILTER
+    // If any region checkboxes are selected, only show those regions
     if (filters.region.length > 0) {
       result = result.filter(beach => filters.region.includes(beach.region))
     }
     
+    // Update the filtered beaches state with our results
     setFilteredBeaches(result)
-  }, [searchQuery, filters, beaches])
+  }, [searchQuery, filters, beaches]) // Re-run when any of these change
+
+  // --------------------------------------------------------------------------
+  // EVENT HANDLERS
+  // --------------------------------------------------------------------------
   
+  // Called when user types in the search box
+  // The SearchBar component calls this with the current input value
   const handleSearch = (query) => {
     setSearchQuery(query)
   }
   
+  // Called when user toggles a filter checkbox
+  // newFilters is the complete new filters object from FilterPanel
   const handleFilterChange = (newFilters) => {
     setFilters(newFilters)
   }
   
+  // Called when user clicks a beach in the list
+  // Sets the selected beach which opens the detail panel
   const handleBeachSelect = (beach) => {
     setSelectedBeach(beach)
-    if (window.innerWidth < 1024) {
-      setShowMobileList(false)
+    // On mobile, hide the beach list when a beach is selected
+    // window.innerWidth < 1024 means screen is smaller than 'lg' breakpoint
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setShowBeachList(false)
     }
   }
   
+  // Called when user clicks a marker on the map
+  // Same behavior as selecting from the list
   const handleMarkerClick = (beach) => {
+    console.log('Marker clicked:', beach.site)
     setSelectedBeach(beach)
   }
   
+  // Called when user clicks the X button on the detail panel
+  // Closes the panel by clearing the selected beach
+  const handleCloseDetail = () => {
+    setSelectedBeach(null)
+  }
+
+  // --------------------------------------------------------------------------
+  // LOADING STATE
+  // --------------------------------------------------------------------------
+  
+  // Show a full-screen loading spinner while data is being fetched
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      // Full viewport height with centered content
+      // bg-slate-900: Dark background matching our theme
+      <div className="h-screen flex items-center justify-center bg-slate-900">
         <div className="text-center">
-          <div className="spinner mx-auto mb-4"></div>
-          <p className="text-xl text-gray-600">Loading beach data from MongoDB...</p>
+          {/* spinner class is defined in globals.css */}
+          <div className="spinner-light mx-auto mb-4"></div>
+          <p className="text-xl text-slate-300">Loading beach data...</p>
         </div>
       </div>
     )
   }
+
+  // --------------------------------------------------------------------------
+  // ERROR STATE
+  // --------------------------------------------------------------------------
   
+  // Show error message if data fetching failed
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50">
-        <div className="text-center max-w-md p-8 bg-white rounded-2xl shadow-lg">
-          <div className="text-6xl mb-4 text-red-500">!</div>
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Error Loading Data</h2>
-          <p className="text-gray-600 mb-4">{error}</p>
+      <div className="h-screen flex items-center justify-center bg-slate-900">
+        <div className="text-center max-w-md p-8 bg-slate-800 rounded-2xl border border-slate-700">
+          {/* Large warning icon */}
+          <div className="text-6xl mb-4 text-red-400">!</div>
+          <h2 className="text-2xl font-bold text-white mb-2">Error Loading Data</h2>
+          <p className="text-slate-400 mb-6">{error}</p>
+          {/* Reload button - window.location.reload() refreshes the page */}
           <button
             onClick={() => window.location.reload()}
-            className="btn-primary"
+            className="px-6 py-3 bg-teal-500 hover:bg-teal-400 text-white rounded-lg font-semibold transition-colors"
           >
             Retry
           </button>
@@ -132,181 +266,185 @@ export default function Home() {
       </div>
     )
   }
+
+  // --------------------------------------------------------------------------
+  // MAIN RENDER
+  // --------------------------------------------------------------------------
   
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
-      <header className="bg-white shadow-md sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-xl font-bold shadow-lg">
-                SW
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  Seawater Check CT
-                </h1>
-                <p className="text-sm text-gray-600">
-                  Find coastal water conditions quickly
-                </p>
-              </div>
+    // Main container: full viewport height, flex column layout
+    // overflow-hidden prevents any scrolling on the main container
+    <div className="h-screen flex flex-col overflow-hidden bg-slate-900">
+      
+      {/* ================================================================== */}
+      {/* HEADER BAR */}
+      {/* ================================================================== */}
+      {/* 
+        The header contains:
+        - Logo and app name (left)
+        - Search bar (center)
+        - Navigation controls (right)
+        
+        z-50: High z-index ensures header stays above map and panels
+        border-b: Bottom border for visual separation
+      */}
+      <header className="bg-slate-900 border-b border-slate-700 px-4 py-3 z-50">
+        <div className="flex items-center justify-between gap-4">
+          
+          {/* LEFT: Logo and Brand Name */}
+          <div className="flex items-center gap-3">
+            {/* 
+              Logo circle with gradient background
+              The "SW" initials are centered inside
+            */}
+            <div className="w-10 h-10 bg-gradient-to-br from-teal-400 to-teal-600 rounded-xl flex items-center justify-center text-white text-sm font-bold shadow-lg shadow-teal-500/20">
+              SW
             </div>
-            
+            {/* 
+              Brand name - hidden on very small screens (hidden sm:block)
+              This keeps mobile UI clean while showing brand on larger screens
+            */}
+            <div className="hidden sm:block">
+              <h1 className="text-lg font-bold text-white">
+                Seawater Check
+              </h1>
+              <p className="text-xs text-slate-400">
+                Cape Town Coastal Water Quality
+              </p>
+            </div>
+          </div>
+          
+          {/* CENTER: Search Bar */}
+          {/* 
+            flex-1: Takes up remaining space between logo and buttons
+            max-w-md: Limits width so it doesn't get too wide on large screens
+          */}
+          <div className="flex-1 max-w-md">
+            <SearchBar onSearch={handleSearch} />
+          </div>
+          
+          {/* RIGHT: Navigation Buttons */}
+          <div className="flex items-center gap-2">
+            {/* 
+              Beach List Toggle Button
+              This button shows/hides the beach list panel
+              The icon changes based on showBeachList state
+            */}
             <button
-              onClick={() => setShowMobileList(!showMobileList)}
-              className="lg:hidden bg-blue-600 text-white px-4 py-2 rounded-lg font-medium"
+              onClick={() => setShowBeachList(!showBeachList)}
+              className={`
+                p-2 rounded-lg transition-colors
+                ${showBeachList 
+                  ? 'bg-teal-500 text-white' 
+                  : 'bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'}
+              `}
+              title="Beach List"
             >
-              {showMobileList ? 'Show Map' : 'Show List'}
+              {/* SVG icon for list view */}
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+            </button>
+            
+            {/* 
+              Filter Toggle Button (placeholder for future filter panel)
+              Currently just shows the filter icon
+            */}
+            <button
+              className="p-2 rounded-lg bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors"
+              title="Filters"
+            >
+              {/* SVG icon for filter/funnel */}
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+              </svg>
             </button>
           </div>
         </div>
       </header>
-      
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <aside className="lg:col-span-3 space-y-4">
-            <FilterPanel
-              onFilterChange={handleFilterChange}
-              beachCount={filteredBeaches.length}
+
+      {/* ================================================================== */}
+      {/* MAIN CONTENT AREA */}
+      {/* ================================================================== */}
+      {/* 
+        This is the main content area below the header.
+        It uses flexbox to arrange the panels side by side.
+        
+        flex-1: Takes up all remaining vertical space
+        relative: Creates positioning context for absolute children
+        overflow-hidden: Prevents scrollbars on the container
+      */}
+      <main className="flex-1 relative overflow-hidden">
+        
+        {/* ---------------------------------------------------------------- */}
+        {/* LEFT PANEL: Beach Detail or Beach List */}
+        {/* ---------------------------------------------------------------- */}
+        {/* 
+          The left panel shows either:
+          1. Beach details (when a beach is selected)
+          2. Beach list (when showBeachList is true and no beach selected)
+          3. Nothing (when showBeachList is false and no beach selected)
+          
+          On desktop (lg:), this panel is always visible when content exists
+          On mobile, it slides over the map
+        */}
+        
+        {/* BEACH DETAIL PANEL - Shows when a beach is selected */}
+        {selectedBeach && (
+          <div className="absolute left-0 top-0 bottom-0 z-100">
+            <BeachDetailPanel
+              beach={selectedBeach}
+              onClose={handleCloseDetail}
             />
-            
-            <div className="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg hidden lg:block">
-              <h3 className="font-bold text-lg mb-2">How Water Testing Works</h3>
-              <p className="text-sm text-blue-100 mb-4">
-                Water samples are tested for Enterococci bacteria, an indicator of water quality.
-              </p>
-              
-              <a
-                href="#"
-                className="inline-flex items-center text-sm font-medium hover:underline"
-              >
-                Learn more &rarr;
-              </a>
-            </div>
-          </aside>
-          
-          <div className={`lg:col-span-6 ${showMobileList ? 'hidden lg:block' : 'block'}`}>
-            <div className="bg-white rounded-2xl p-4 shadow-lg h-[calc(100vh-12rem)]">
-              <div className="mb-4">
-                <SearchBar onSearch={handleSearch} />
-              </div>
-              
-              <div className="h-[calc(100%-4rem)]">
-                <Map
-                  beaches={filteredBeaches}
-                  selectedBeach={selectedBeach}
-                  onMarkerClick={handleMarkerClick}
-                />
-              </div>
-            </div>
           </div>
+        )}
+        
+        {/* BEACH LIST PANEL - Shows when toggled on and no beach selected */}
+        {showBeachList && !selectedBeach && (
+          <div className="absolute left-0 top-0 bottom-0 z-100">
+            <BeachListPanel
+              beaches={filteredBeaches}
+              onBeachSelect={handleBeachSelect}
+              onClose={() => setShowBeachList(false)}
+            />
+          </div>
+        )}
+
+        {/* ---------------------------------------------------------------- */}
+        {/* MAP CONTAINER */}
+        {/* ---------------------------------------------------------------- */}
+        {/* 
+          The map takes up the full content area.
+          When panels are open, they overlay the map (not push it).
           
-          <aside className={`lg:col-span-3 ${showMobileList ? 'block' : 'hidden lg:block'}`}>
-            <div className="bg-white rounded-2xl p-4 shadow-lg h-[calc(100vh-12rem)] overflow-y-auto">
-              <div className="flex items-center justify-between mb-4 sticky top-0 bg-white pb-2 border-b">
-                <h2 className="text-lg font-bold text-gray-800">
-                  Top Searched Beaches
-                </h2>
-                <span className="text-sm font-medium text-blue-600">
-                  {filteredBeaches.length}
-                </span>
-              </div>
-              
-              <BeachList
-                beaches={filteredBeaches}
-                onBeachSelect={handleBeachSelect}
-                selectedBeach={selectedBeach}
-              />
-            </div>
-          </aside>
+          absolute inset-0: Positions map to fill the entire parent
+        */}
+        <div className="absolute inset-0 z-0">
+          <Map
+            beaches={filteredBeaches}
+            selectedBeach={selectedBeach}
+            onMarkerClick={handleMarkerClick}
+          />
         </div>
         
-        {selectedBeach && (
-          <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl p-6 z-40 animate-slideIn max-h-[70vh] overflow-y-auto">
-            <div className="flex justify-between items-start mb-4">
-              <h2 className="text-2xl font-bold text-gray-800">
-                {selectedBeach.site}
-              </h2>
-              <button
-                onClick={() => setSelectedBeach(null)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M6 18L18 6M6 6l12 12"
-                  />
-                </svg>
-              </button>
-            </div>
-            
-            <div className={`inline-flex items-center px-4 py-2 rounded-full font-semibold mb-4 ${
-              selectedBeach.status === 'healthy' ? 'bg-green-100 text-green-800' :
-              selectedBeach.status === 'caution' ? 'bg-yellow-100 text-yellow-800' :
-              'bg-red-100 text-red-800'
-            }`}>
-              {selectedBeach.status.toUpperCase()}
-            </div>
-            
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <p className="text-sm text-gray-500">Enterococci Count</p>
-                <p className="text-xl font-bold">{selectedBeach.enterococciCount} CFU/100mL</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Compliance</p>
-                <p className="text-xl font-bold">{selectedBeach.percentageCompliance}%</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Region</p>
-                <p className="text-xl font-bold">{selectedBeach.region}</p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-500">Code</p>
-                <p className="text-xl font-bold">{selectedBeach.code}</p>
-              </div>
+        {/* ---------------------------------------------------------------- */}
+        {/* BEACH COUNT INDICATOR */}
+        {/* ---------------------------------------------------------------- */}
+        {/* 
+          Small pill showing how many beaches are currently visible
+          Positioned in bottom-right corner of the map
+          
+          Only shows when no panels are open (to avoid overlap)
+        */}
+        {!selectedBeach && !showBeachList && (
+          <div className="absolute bottom-6 right-6 z-20">
+            <div className="bg-slate-800/90 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium border border-slate-700 shadow-lg">
+              {filteredBeaches.length} beaches
             </div>
           </div>
         )}
+        
       </main>
-      
-      <footer className="bg-gray-900 text-white py-8 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div>
-              <h3 className="font-bold text-lg mb-2">Seawater Check CT</h3>
-              <p className="text-gray-400 text-sm">
-                Real-time coastal water quality information for Cape Town beaches.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-2">Quick Links</h4>
-              <ul className="space-y-1 text-sm text-gray-400">
-                <li><a href="#" className="hover:text-white">Sample Safety Levels</a></li>
-                <li><a href="#" className="hover:text-white">How Water Testing Works</a></li>
-                <li><a href="#" className="hover:text-white">FAQs</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-2">Contact</h4>
-              <p className="text-gray-400 text-sm">
-                For questions or concerns about water quality, please contact your local municipality.
-              </p>
-            </div>
-          </div>
-          <div className="border-t border-gray-800 mt-8 pt-4 text-center text-sm text-gray-400">
-            &copy; 2026 Seawater Check CT. All rights reserved.
-          </div>
-        </div>
-      </footer>
     </div>
   )
 }

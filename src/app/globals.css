@@ -1,82 +1,273 @@
+/* ============================================================================
+   GLOBAL STYLES
+   File: src/app/globals.css
+   
+   This file contains all global CSS styles for the Seawater Check application.
+   We use Tailwind CSS as the foundation, with custom styles for specific needs.
+   
+   Organization:
+   1. Tailwind imports
+   2. CSS Variables (custom properties)
+   3. Base element styles
+   4. Component-specific styles
+   5. Utility classes
+   6. Animations
+   7. Responsive adjustments
+   ============================================================================ */
+
+/* ============================================================================
+   TAILWIND IMPORTS
+   ============================================================================
+   
+   This imports all of Tailwind's utility classes.
+   The @import directive is the modern way to include Tailwind in Next.js 13+.
+   ---------------------------------------------------------------------------- */
 @import "tailwindcss";
 
+/* ============================================================================
+   CSS CUSTOM PROPERTIES (VARIABLES)
+   ============================================================================
+   
+   Custom properties allow us to define colors once and reuse them throughout.
+   They also enable theming - we could create a light theme by redefining these.
+   
+   Naming convention: --category-name (e.g., --color-primary)
+   ---------------------------------------------------------------------------- */
 :root {
-  --ocean-blue: #2c5f8d;
-  --ocean-dark: #1a3d5c;
-  --ocean-light: #4a8bc2;
-  --sand-beige: #d4c5a9;
-  --coral: #ff6b6b;
-  --seafoam: #7fcdcd;
-  --warning-amber: #f59e0b;
-  --safe-green: #10b981;
+  /* Primary brand colors - Teal palette for healthy/positive states */
+  --color-primary: #14b8a6;        /* Teal-500: Main brand color */
+  --color-primary-light: #2dd4bf;  /* Teal-400: Hover states */
+  --color-primary-dark: #0d9488;   /* Teal-600: Active states */
+  
+  /* Status colors - For water quality indicators */
+  --color-healthy: #14b8a6;        /* Teal: Safe for swimming */
+  --color-caution: #f59e0b;        /* Amber: Exercise caution */
+  --color-unsafe: #ef4444;         /* Red: Not recommended */
+  
+  /* Background colors - Dark slate palette */
+  --color-bg-primary: #0f172a;     /* Slate-900: Darkest background */
+  --color-bg-secondary: #1e293b;   /* Slate-800: Card backgrounds */
+  --color-bg-tertiary: #334155;    /* Slate-700: Elevated elements */
+  
+  /* Text colors */
+  --color-text-primary: #f8fafc;   /* Slate-50: Primary text (white-ish) */
+  --color-text-secondary: #94a3b8; /* Slate-400: Secondary/muted text */
+  --color-text-tertiary: #64748b;  /* Slate-500: Tertiary/disabled text */
+  
+  /* Border colors */
+  --color-border: #334155;         /* Slate-700: Default borders */
+  --color-border-light: #475569;   /* Slate-600: Lighter borders */
 }
 
+/* ============================================================================
+   BASE ELEMENT STYLES
+   ============================================================================
+   
+   Styles applied to base HTML elements.
+   These provide sensible defaults across the application.
+   ---------------------------------------------------------------------------- */
+
+/* Reset default margin and padding, use border-box sizing */
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
+/* Body styles - sets default font and prevents horizontal scroll */
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+  /* System font stack with fallbacks */
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
+  
+  /* Font smoothing for better text rendering */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh;
+  
+  /* Dark background matching our theme */
+  background-color: var(--color-bg-primary);
+  
+  /* Default text color */
+  color: var(--color-text-primary);
+  
+  /* Prevent horizontal scrolling */
+  overflow-x: hidden;
 }
 
-/* Custom Scrollbar */
+/* ============================================================================
+   CUSTOM SCROLLBAR
+   ============================================================================
+   
+   Custom scrollbar styling for webkit browsers (Chrome, Safari, Edge).
+   Creates a subtle scrollbar that matches our dark theme.
+   ---------------------------------------------------------------------------- */
+
+/* Scrollbar track (the background) */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 8px;   /* Vertical scrollbar width */
+  height: 8px;  /* Horizontal scrollbar height */
 }
 
+/* Scrollbar track styling */
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--color-bg-secondary);
 }
 
+/* Scrollbar thumb (the draggable part) */
 ::-webkit-scrollbar-thumb {
-  background: var(--ocean-blue);
-  border-radius: 4px;
+  background: var(--color-bg-tertiary);
+  border-radius: 4px; /* Rounded ends */
 }
 
+/* Scrollbar thumb on hover */
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ocean-dark);
+  background: var(--color-border-light);
 }
 
-/* Leaflet Map Adjustments */
+/* ============================================================================
+   LEAFLET MAP STYLES
+   ============================================================================
+   
+   Custom styles for the Leaflet map component.
+   These override default Leaflet styles to match our design.
+   ---------------------------------------------------------------------------- */
+
+/* Main map container */
 .leaflet-container {
-  font-family: inherit;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  font-family: inherit; /* Use our font instead of Leaflet's default */
+  background: var(--color-bg-secondary); /* Dark background while tiles load */
 }
 
+/* Popup container (the white box that appears on marker click) */
 .leaflet-popup-content-wrapper {
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border-radius: 12px; /* Rounded corners */
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3); /* Larger shadow for elevation */
+  padding: 0; /* Remove default padding, we handle it in the content */
 }
 
+/* Popup content area */
 .leaflet-popup-content {
-  margin: 16px;
+  margin: 12px; /* Consistent padding inside popup */
   font-size: 14px;
 }
 
-/* Custom marker colors */
-.marker-green {
-  filter: hue-rotate(120deg);
+/* Popup close button */
+.leaflet-popup-close-button {
+  color: #64748b !important; /* Slate-500 color */
+  font-size: 20px !important;
+  padding: 8px !important;
 }
 
-.marker-amber {
-  filter: hue-rotate(30deg);
+/* Popup close button on hover */
+.leaflet-popup-close-button:hover {
+  color: #0f172a !important; /* Darker on hover */
 }
 
-.marker-red {
-  filter: hue-rotate(0deg);
+/* Remove the default popup tip (the triangle pointing to marker) styling issues */
+.leaflet-popup-tip-container {
+  margin-top: -1px; /* Fix gap between popup and tip */
 }
 
-/* Animations */
+/* Custom marker container - removes default blue box */
+.custom-marker {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* ============================================================================
+   LOADING SPINNERS
+   ============================================================================
+   
+   Animated loading indicators used throughout the app.
+   We have two versions: regular and light (for dark backgrounds).
+   ---------------------------------------------------------------------------- */
+
+/* Standard spinner (for light backgrounds) */
+.spinner {
+  /* Creates a circle with a partial border */
+  border: 3px solid rgba(0, 0, 0, 0.1);     /* Light gray background ring */
+  border-top: 3px solid var(--color-primary); /* Teal top segment */
+  border-radius: 50%;                         /* Make it circular */
+  width: 40px;
+  height: 40px;
+  
+  /* Spin animation (defined below) */
+  animation: spin 1s linear infinite;
+}
+
+/* Light spinner (for dark backgrounds) */
+.spinner-light {
+  border: 3px solid rgba(255, 255, 255, 0.1); /* Faint white background ring */
+  border-top: 3px solid var(--color-primary);  /* Teal top segment */
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+}
+
+/* Small spinner (for inline use) */
+.spinner-sm {
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-top: 2px solid var(--color-primary);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  animation: spin 1s linear infinite;
+}
+
+/* ============================================================================
+   STATUS BADGES
+   ============================================================================
+   
+   Pill-shaped badges showing water quality status.
+   Used in the beach list and detail views.
+   ---------------------------------------------------------------------------- */
+
+/* Base badge styles */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px; /* Fully rounded (pill shape) */
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Healthy status badge */
+.status-healthy {
+  background-color: rgba(20, 184, 166, 0.2); /* Teal with transparency */
+  color: #2dd4bf; /* Teal-400 text */
+}
+
+/* Caution status badge */
+.status-caution {
+  background-color: rgba(245, 158, 11, 0.2); /* Amber with transparency */
+  color: #fbbf24; /* Amber-400 text */
+}
+
+/* Unsafe status badge */
+.status-unsafe {
+  background-color: rgba(239, 68, 68, 0.2); /* Red with transparency */
+  color: #f87171; /* Red-400 text */
+}
+
+/* ============================================================================
+   ANIMATIONS
+   ============================================================================
+   
+   Keyframe animations used throughout the application.
+   ---------------------------------------------------------------------------- */
+
+/* Spin animation for loading spinners */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Fade in animation - element fades in while moving up slightly */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -88,6 +279,7 @@ body {
   }
 }
 
+/* Slide in animation - element slides in from the left */
 @keyframes slideIn {
   from {
     transform: translateX(-100%);
@@ -99,136 +291,206 @@ body {
   }
 }
 
+/* Slide up animation - for bottom sheets on mobile */
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Pulse animation - subtle scale effect for attention */
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* Animation utility classes - apply these to elements */
 .animate-fadeIn {
-  animation: fadeIn 0.5s ease-out;
+  animation: fadeIn 0.4s ease-out;
 }
 
 .animate-slideIn {
   animation: slideIn 0.3s ease-out;
 }
 
-/* Status badges */
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.animate-slideUp {
+  animation: slideUp 0.3s ease-out;
 }
 
-.status-healthy {
-  background-color: #d1fae5;
-  color: #065f46;
+.animate-pulse-slow {
+  animation: pulse 2s ease-in-out infinite;
 }
 
-.status-caution {
-  background-color: #fef3c7;
-  color: #92400e;
-}
+/* ============================================================================
+   UTILITY CLASSES
+   ============================================================================
+   
+   Custom utility classes for common patterns not covered by Tailwind.
+   ---------------------------------------------------------------------------- */
 
-.status-unsafe {
-  background-color: #fee2e2;
-  color: #991b1b;
-}
-
-/* Glass morphism effect */
+/* Glass morphism effect - frosted glass appearance */
 .glass {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  background: rgba(30, 41, 59, 0.8); /* Semi-transparent slate-800 */
+  backdrop-filter: blur(12px);       /* Blur content behind */
+  -webkit-backdrop-filter: blur(12px); /* Safari support */
+  border: 1px solid rgba(255, 255, 255, 0.1); /* Subtle border */
 }
 
-/* Hover effects */
+/* Hover lift effect - card rises on hover */
 .hover-lift {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hover-lift:hover {
   transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
 }
 
-/* Loading spinner */
-.spinner {
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top: 3px solid var(--ocean-blue);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  animation: spin 1s linear infinite;
+/* Text gradient - for fancy headings */
+.text-gradient {
+  background: linear-gradient(135deg, var(--color-primary), #38bdf8);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+/* Hide scrollbar but keep functionality */
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
 }
 
-/* Custom button styles */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+/* ============================================================================
+   BUTTON STYLES
+   ============================================================================
+   
+   Consistent button styling for the application.
+   ---------------------------------------------------------------------------- */
+
+/* Primary button - main CTA button style */
 .btn-primary {
-  background: linear-gradient(135deg, var(--ocean-blue), var(--ocean-light));
-  color: white;
-  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 12px 24px;
-  border-radius: 8px;
+  background-color: var(--color-primary);
+  color: white;
   font-weight: 600;
+  border-radius: 8px;
+  border: none;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(44, 95, 141, 0.3);
+  transition: all 0.2s ease;
 }
 
 .btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(44, 95, 141, 0.4);
+  background-color: var(--color-primary-light);
+  transform: translateY(-1px);
 }
 
 .btn-primary:active {
+  background-color: var(--color-primary-dark);
   transform: translateY(0);
 }
 
-/* Search input styling */
-.search-input {
-  border: 2px solid #e5e7eb;
-  border-radius: 24px;
-  padding: 12px 20px 12px 48px;
-  font-size: 16px;
-  transition: all 0.3s ease;
-  width: 100%;
-  background: white;
+/* Secondary button - less prominent actions */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background-color: var(--color-bg-tertiary);
+  color: var(--color-text-primary);
+  font-weight: 600;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.search-input:focus {
-  outline: none;
-  border-color: var(--ocean-blue);
-  box-shadow: 0 0 0 3px rgba(44, 95, 141, 0.1);
+.btn-secondary:hover {
+  background-color: var(--color-border);
 }
 
-/* Card styles */
+/* ============================================================================
+   CARD STYLES
+   ============================================================================
+   
+   Card component styling for consistent content containers.
+   ---------------------------------------------------------------------------- */
+
 .card {
-  background: white;
+  background-color: var(--color-bg-secondary);
   border-radius: 16px;
+  border: 1px solid var(--color-border);
   padding: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
 }
 
 .card:hover {
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  border-color: var(--color-border-light);
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  .search-input {
-    font-size: 14px;
-    padding: 10px 16px 10px 40px;
+/* ============================================================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================================================
+   
+   Media queries for different screen sizes.
+   ---------------------------------------------------------------------------- */
+
+/* Small screens (mobile) */
+@media (max-width: 640px) {
+  /* Reduce padding on mobile */
+  .leaflet-popup-content {
+    margin: 8px;
+    font-size: 13px;
   }
   
+  /* Smaller status badges on mobile */
   .status-badge {
-    font-size: 11px;
-    padding: 4px 10px;
+    font-size: 10px;
+    padding: 3px 8px;
   }
+}
+
+/* ============================================================================
+   FOCUS STYLES
+   ============================================================================
+   
+   Accessible focus indicators for keyboard navigation.
+   ---------------------------------------------------------------------------- */
+
+/* Default focus style for interactive elements */
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Remove focus outline for mouse users */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ============================================================================
+   SELECTION STYLES
+   ============================================================================
+   
+   Customize text selection appearance.
+   ---------------------------------------------------------------------------- */
+
+::selection {
+  background-color: var(--color-primary);
+  color: white;
 }
