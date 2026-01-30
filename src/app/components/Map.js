@@ -1,5 +1,7 @@
 'use client'
 
+// map
+
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import { useEffect } from 'react'

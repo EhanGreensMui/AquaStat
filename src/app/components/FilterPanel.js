@@ -1,5 +1,5 @@
 'use client'
-
+// panel
 import { useState } from 'react'
 
 export default function FilterPanel({ onFilterChange, beachCount }) {

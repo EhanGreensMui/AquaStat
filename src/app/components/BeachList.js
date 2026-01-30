@@ -1,5 +1,5 @@
 'use client'
-
+// beachlist
 export default function BeachList({ beaches, onBeachSelect, selectedBeach }) {
   const getStatusColor = (status) => {
     switch (status) {

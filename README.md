@@ -34,3 +34,43 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+seawater-check/
+│
+├── node_modules/                   # Dependencies (created by npm install)
+│
+├── public/                         # Static files
+│   └── images/
+│       └── beaches/                # Beach images (optional)
+│
+├── src/
+│   └── app/
+│       ├── api/
+│       │   └── beaches/
+│       │       └── route.js        # API endpoint for beach data
+│       │
+│       ├── components/
+│       │   ├── Map.js              # Leaflet map component
+│       │   ├── SearchBar.js        # Search input component
+│       │   ├── FilterPanel.js      # Filter sidebar component
+│       │   └── BeachList.js        # Beach cards list component
+│       │
+│       ├── data/
+│       │   └── beaches.json        # Sample/fallback beach data
+│       │
+│       ├── lib/
+│       │   └── mongodb.js          # MongoDB connection utilities
+│       │
+│       ├── layout.js               # Root layout component
+│       ├── page.js                 # Main home page
+│       └── globals.css             # Global styles and Tailwind
+│
+├── .env.local                      # Environment variables (create this)
+├── .env.local.example              # Example env file
+├── .gitignore                      # Git ignore file
+├── next.config.mjs                 # Next.js configuration
+├── tailwind.config.js              # Tailwind CSS configuration
+├── postcss.config.mjs              # PostCSS configuration (auto-generated)
+├── package.json                    # Dependencies and scripts
+├── package-lock.json               # Locked dependencies
+├── README.md                       # Project documentation
