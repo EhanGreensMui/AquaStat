@@ -1,65 +1,261 @@
-import Image from "next/image";
+'use client'
+
+import { useState, useEffect } from 'react'
+import dynamic from 'next/dynamic'
+import SearchBar from './components/SearchBar'
+import FilterPanel from './components/FilterPanel'
+import BeachList from './components/BeachList'
+import beachesData from './data/beaches.json'
+
+// Dynamic import for Map to avoid SSR issues with Leaflet
+const Map = dynamic(() => import('./components/Map'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-gray-100 rounded-xl">
+      <div className="text-center">
+        <div className="spinner mx-auto mb-4"></div>
+        <p className="text-gray-600">Loading map...</p>
+      </div>
+    </div>
+  ),
+})
 
 export default function Home() {
+  const [beaches, setBeaches] = useState(beachesData)
+  const [filteredBeaches, setFilteredBeaches] = useState(beachesData)
+  const [selectedBeach, setSelectedBeach] = useState(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filters, setFilters] = useState({ status: [], region: [] })
+  const [showMobileList, setShowMobileList] = useState(false)
+  
+  // Apply filters and search
+  useEffect(() => {
+    let result = beaches
+    
+    // Apply search
+    if (searchQuery) {
+      result = result.filter(beach =>
+        beach.site.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        beach.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        beach.region.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+    }
+    
+    // Apply status filter
+    if (filters.status.length > 0) {
+      result = result.filter(beach => filters.status.includes(beach.status))
+    }
+    
+    // Apply region filter
+    if (filters.region.length > 0) {
+      result = result.filter(beach => filters.region.includes(beach.region))
+    }
+    
+    setFilteredBeaches(result)
+  }, [searchQuery, filters, beaches])
+  
+  const handleSearch = (query) => {
+    setSearchQuery(query)
+  }
+  
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters)
+  }
+  
+  const handleBeachSelect = (beach) => {
+    setSelectedBeach(beach)
+    // On mobile, switch to map view when beach is selected
+    if (window.innerWidth < 1024) {
+      setShowMobileList(false)
+    }
+  }
+  
+  const handleMarkerClick = (beach) => {
+    setSelectedBeach(beach)
+  }
+  
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50">
+      {/* Header */}
+      <header className="bg-white shadow-md sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center text-white text-2xl shadow-lg">
+                🌊
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+                  Seawater Check CT
+                </h1>
+                <p className="text-sm text-gray-600">
+                  Find coastal water conditions quickly
+                </p>
+              </div>
+            </div>
+            
+            {/* Mobile Toggle */}
+            <button
+              onClick={() => setShowMobileList(!showMobileList)}
+              className="lg:hidden bg-blue-600 text-white px-4 py-2 rounded-lg font-medium"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              {showMobileList ? 'Show Map' : 'Show List'}
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+      </header>
+      
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Sidebar - Filters */}
+          <aside className="lg:col-span-3 space-y-4">
+            <FilterPanel
+              onFilterChange={handleFilterChange}
+              beachCount={filteredBeaches.length}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            
+            {/* Info Card */}
+            <div className="bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg hidden lg:block">
+              <h3 className="font-bold text-lg mb-2">How Water Testing Works</h3>
+              <p className="text-sm text-blue-100 mb-4">
+                Water samples are tested for Enterococci bacteria, an indicator of water quality.
+              </p>
+              <a
+                href="#"
+                className="inline-flex items-center text-sm font-medium hover:underline"
+              >
+                Learn more →
+              </a>
+            </div>
+          </aside>
+          
+          {/* Center - Map */}
+          <div className={`lg:col-span-6 ${showMobileList ? 'hidden lg:block' : 'block'}`}>
+            <div className="bg-white rounded-2xl p-4 shadow-lg h-[calc(100vh-12rem)]">
+              <div className="mb-4">
+                <SearchBar onSearch={handleSearch} />
+              </div>
+              
+              <div className="h-[calc(100%-4rem)]">
+                <Map
+                  beaches={filteredBeaches}
+                  selectedBeach={selectedBeach}
+                  onMarkerClick={handleMarkerClick}
+                />
+              </div>
+            </div>
+          </div>
+          
+          {/* Right Sidebar - Beach List */}
+          <aside className={`lg:col-span-3 ${showMobileList ? 'block' : 'hidden lg:block'}`}>
+            <div className="bg-white rounded-2xl p-4 shadow-lg h-[calc(100vh-12rem)] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4 sticky top-0 bg-white pb-2 border-b">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Top Searched Beaches
+                </h2>
+                <span className="text-sm font-medium text-blue-600">
+                  {filteredBeaches.length}
+                </span>
+              </div>
+              
+              <BeachList
+                beaches={filteredBeaches}
+                onBeachSelect={handleBeachSelect}
+                selectedBeach={selectedBeach}
+              />
+            </div>
+          </aside>
         </div>
+        
+        {/* Selected Beach Detail Modal (Mobile) */}
+        {selectedBeach && (
+          <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white rounded-t-3xl shadow-2xl p-6 z-40 animate-slideIn max-h-[70vh] overflow-y-auto">
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-2xl font-bold text-gray-800">
+                {selectedBeach.site}
+              </h2>
+              <button
+                onClick={() => setSelectedBeach(null)}
+                className="text-gray-400 hover:text-gray-600"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+            
+            <div className={`inline-flex items-center px-4 py-2 rounded-full font-semibold mb-4 ${
+              selectedBeach.status === 'healthy' ? 'bg-green-100 text-green-800' :
+              selectedBeach.status === 'caution' ? 'bg-yellow-100 text-yellow-800' :
+              'bg-red-100 text-red-800'
+            }`}>
+              {selectedBeach.status.toUpperCase()}
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-gray-500">Enterococci Count</p>
+                <p className="text-xl font-bold">{selectedBeach.enterococciCount} CFU/100mL</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Compliance</p>
+                <p className="text-xl font-bold">{selectedBeach.percentageCompliance}%</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Region</p>
+                <p className="text-xl font-bold">{selectedBeach.region}</p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-500">Code</p>
+                <p className="text-xl font-bold">{selectedBeach.code}</p>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
+      
+      {/* Footer */}
+      <footer className="bg-gray-900 text-white py-8 mt-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <h3 className="font-bold text-lg mb-2">Seawater Check CT</h3>
+              <p className="text-gray-400 text-sm">
+                Real-time coastal water quality information for Cape Town beaches.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Quick Links</h4>
+              <ul className="space-y-1 text-sm text-gray-400">
+                <li><a href="#" className="hover:text-white">Sample Safety Levels</a></li>
+                <li><a href="#" className="hover:text-white">How Water Testing Works</a></li>
+                <li><a href="#" className="hover:text-white">FAQs</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold mb-2">Contact</h4>
+              <p className="text-gray-400 text-sm">
+                For questions or concerns about water quality, please contact your local municipality.
+              </p>
+            </div>
+          </div>
+          <div className="border-t border-gray-800 mt-8 pt-4 text-center text-sm text-gray-400">
+            © 2026 Seawater Check CT. All rights reserved.
+          </div>
+        </div>
+      </footer>
     </div>
-  );
+  )
 }
